@@ -248,3 +248,114 @@ function saveRound(){
 
 const saveRoundBtn = document.getElementById("saveRoundBtn");
 saveRoundBtn.addEventListener("click", saveRound);
+
+
+const BACKUP_STORAGE_KEYS = {
+    history: "discGolfHistory",
+    courses: "discGolfCourses",
+    bag: "discGolfBag"
+};
+
+function buildBackupPayload() {
+    return {
+        app: "DiscGolfCalc",
+        version: 1,
+        exportedAt: new Date().toISOString(),
+        data: {
+            discGolfHistory: JSON.parse(localStorage.getItem(BACKUP_STORAGE_KEYS.history)) || [],
+            discGolfCourses: JSON.parse(localStorage.getItem(BACKUP_STORAGE_KEYS.courses)) || [],
+            discGolfBag: JSON.parse(localStorage.getItem(BACKUP_STORAGE_KEYS.bag)) || []
+        }
+    };
+}
+
+function exportBackupJson() {
+    const payload = buildBackupPayload();
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const stamp = new Date().toISOString().slice(0, 10);
+
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `disc-golf-backup-${stamp}.json`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
+}
+
+function mergeByKey(existingList, incomingList, keyFn) {
+    const map = new Map();
+    (Array.isArray(existingList) ? existingList : []).forEach((item, idx) => {
+        map.set(keyFn(item, idx), item);
+    });
+    (Array.isArray(incomingList) ? incomingList : []).forEach((item, idx) => {
+        const key = keyFn(item, idx);
+        if (!map.has(key)) {
+            map.set(key, item);
+        }
+    });
+    return Array.from(map.values());
+}
+
+function importBackupJsonFile(file) {
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onload = function(event) {
+        try {
+            const parsed = JSON.parse(event.target.result);
+            const rawData = parsed && parsed.data ? parsed.data : parsed;
+            if (!rawData || typeof rawData !== "object") {
+                alert("Invalid backup file format.");
+                return;
+            }
+
+            const currentHistory = JSON.parse(localStorage.getItem(BACKUP_STORAGE_KEYS.history)) || [];
+            const currentCourses = JSON.parse(localStorage.getItem(BACKUP_STORAGE_KEYS.courses)) || [];
+            const currentBag = JSON.parse(localStorage.getItem(BACKUP_STORAGE_KEYS.bag)) || [];
+
+            const mergedHistory = mergeByKey(
+                currentHistory,
+                rawData.discGolfHistory,
+                (r) => `${r.course || ""}__${r.date || ""}__${r.summary || ""}`
+            );
+            const mergedCourses = mergeByKey(
+                currentCourses,
+                rawData.discGolfCourses,
+                (c) => (c.name || "").toLowerCase()
+            );
+            const mergedBag = mergeByKey(
+                currentBag,
+                rawData.discGolfBag,
+                (d, i) => d.id || `${d.name || ""}__${d.type || ""}__${i}`
+            );
+
+            localStorage.setItem(BACKUP_STORAGE_KEYS.history, JSON.stringify(mergedHistory));
+            localStorage.setItem(BACKUP_STORAGE_KEYS.courses, JSON.stringify(mergedCourses));
+            localStorage.setItem(BACKUP_STORAGE_KEYS.bag, JSON.stringify(mergedBag));
+
+            populateSavedCoursesDropdown();
+            alert("Backup restored and merged.");
+        } catch (err) {
+            alert("Could not read backup JSON file.");
+        }
+    };
+    reader.readAsText(file);
+}
+
+const exportBackupBtn = document.getElementById("exportBackupBtn");
+const importBackupBtn = document.getElementById("importBackupBtn");
+const importBackupFileInput = document.getElementById("importBackupFileInput");
+
+if (exportBackupBtn) {
+    exportBackupBtn.addEventListener("click", exportBackupJson);
+}
+
+if (importBackupBtn && importBackupFileInput) {
+    importBackupBtn.addEventListener("click", () => importBackupFileInput.click());
+    importBackupFileInput.addEventListener("change", (e) => {
+        importBackupJsonFile(e.target.files[0]);
+        e.target.value = "";
+    });
+}

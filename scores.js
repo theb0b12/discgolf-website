@@ -9,14 +9,6 @@ document.addEventListener("DOMContentLoaded", function() {
     if (clearHistoryBtn) {
         clearHistoryBtn.addEventListener("click", clearHistory);
     }
-
-    if (typeof confetti === "function") {
-        confetti({
-            particleCount: 50,
-            spread: 60,
-            origin: { y: 0.2 }
-        });
-    }
 });
 
 function setupTabs() {

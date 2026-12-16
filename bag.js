@@ -54,7 +54,7 @@ function addDisc() {
 
     const bag = getBag();
     // Added a unique ID so deletion always targets the correct disc regardless of sorting order
-    const id = Date.now().toString(36) + Math.random().toString(36.2);
+    const id = Date.now().toString(36) + Math.random().toString(36).slice(2);
     bag.push({ id, name, type, speed, glide, turn, fade });
     saveBag(bag);
 
@@ -115,8 +115,9 @@ function renderBag() {
                     <strong>${disc.name}</strong> <span style="font-size: 0.75rem; background: ${badgeColor}; color: white; padding: 2px 6px; border-radius: 3px; margin-left: 6px; font-weight: normal;">${disc.type || 'Unknown'}</span>
                     <div style="font-size: 0.75rem; color: var(--text-muted); margin-top: 2px;">Speed: ${disc.speed} | Glide: ${disc.glide} | Turn: ${disc.turn} | Fade: ${disc.fade}</div>
                 </div>
-                <button type="button" onclick="removeDisc('${disc.id}')" style="background: #a94442; color: white; border: none; padding: 6px 10px; border-radius: 3px; cursor: pointer; font-family: monospace;">X</button>
+                <button type="button" class="remove-disc-btn" style="background: #a94442; color: white; border: none; padding: 6px 10px; border-radius: 3px; cursor: pointer; font-family: monospace;">X</button>
             `;
+            item.querySelector(".remove-disc-btn").addEventListener("click", () => removeDisc(disc.id));
             listEl.appendChild(item);
         });
     }
